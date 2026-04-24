@@ -1,0 +1,1446 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.25/jspdf.plugin.autotable.min.js"></script>
+    <title>Study & Skill Management Planner</title>
+    <style>
+        :root {
+            --primary-bg: #fdf2f2;
+            --header-bg: #f8d7da;
+            --border-color: #e2e8f0;
+            --text-green: #16a34a;
+            --accent-blue: #3b82f6;
+            --break-color: #6b7280;
+            --text: #1f2937;
+            --bg: #f8fafc;
+            --card-bg: rgba(255, 255, 255, 0.75);
+            --shadow-sm: 0 4px 12px rgba(0,0,0,0.08);
+            --shadow-md: 0 10px 25px rgba(0,0,0,0.12);
+            --radius-lg: 16px;
+            --radius-xl: 20px;
+        }
+
+        [data-theme="dark"] {
+            --primary-bg: #1e293b;
+            --header-bg: #334155;
+            --border-color: #475569;
+            --text-green: #4ade80;
+            --accent-blue: #60a5fa;
+            --break-color: #94a3b8;
+            --text: #e2e8f0;
+            --bg: #0f172a;
+            --card-bg: rgba(30, 41, 59, 0.65);
+            --shadow-sm: 0 6px 20px rgba(0,0,0,0.4);
+            --shadow-md: 0 12px 35px rgba(0,0,0,0.5);
+        }
+
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            padding: 16px;
+            transition: background 0.4s ease;
+        }
+
+        .container {
+            max-width: 1180px;
+            margin: 0 auto;
+            background: var(--card-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-xl);
+            box-shadow: var(--shadow-md);
+            padding: 24px;
+            overflow: hidden;
+        }
+
+       .header-info {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: relative;
+    margin-bottom: 24px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+#live-clock {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 1.4rem;
+    font-weight: 700;
+    background: var(--primary-bg);
+    padding: 8px 20px;
+    border-radius: 12px;
+    z-index: 10;
+    transition: all 0.3s ease; /* স্মুথ ট্রানজিশনের জন্য */
+}
+        
+        #theme-toggle {
+    background: var(--accent-blue);
+    color: white;
+    border: none;
+    border-radius: 8px; /* অন্যান্য বাটনের মতো ১০-১২ পিক্সেল */
+    padding: 8px 14px; /* হাইট এবং প্যাডিং এডজাস্ট করা হয়েছে */
+    margin: 6px;
+    font-size: 1.1rem;
+    cursor: pointer;
+    transition: all 0.28s ease;
+    box-shadow: var(--shadow-sm);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+#theme-toggle:hover {
+    transform: translateY(-2px) scale(1.04);
+    box-shadow: var(--shadow-md);
+}
+
+        .timer-section {
+            text-align: center;
+            padding: 32px 20px;
+            background: var(--primary-bg);
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border-color);
+            box-shadow: var(--shadow-sm);
+            margin-bottom: 32px;
+            transition: all 0.3s ease;
+        }
+
+        #current-task {
+            font-size: 1.6rem;
+            font-weight: 700;
+            color: var(--text-green);
+            margin-bottom: 16px;
+        }
+
+        #timer-display {
+            position: relative;
+            width: 180px;
+            height: 180px;
+            margin: 24px auto;
+        }
+
+        .progress-ring {
+            transform: rotate(-90deg);
+        }
+
+        .progress-ring__background {
+            stroke: var(--border-color);
+            stroke-width: 14;
+            fill: transparent;
+        }
+
+        .progress-ring__progress {
+            stroke: var(--accent-blue);
+            stroke-width: 14;
+            fill: transparent;
+            stroke-linecap: round;
+            transition: stroke-dashoffset 0.4s ease;
+        }
+
+        .timer-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 2.4rem;
+            font-weight: 700;
+            color: var(--text);
+        }
+
+        .controls {
+            margin-top: 20px;
+        }
+
+        button {
+            padding: 12px 28px;
+            margin: 6px;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: 600;
+            color: white;
+            transition: all 0.28s ease;
+            box-shadow: var(--shadow-sm);
+        }
+
+        button:hover:not(:disabled) {
+            transform: translateY(-2px) scale(1.04);
+            box-shadow: var(--shadow-md);
+        }
+
+        .btn-start  { background: var(--accent-blue); }
+        .btn-clear  { background: var(--break-color); font-size: 0.9rem; padding: 8px 16px; }
+
+        button:disabled { opacity: 0.45; cursor: not-allowed; transform: none; box-shadow: none; }
+
+        .table-responsive { overflow-x: auto; margin: 24px 0; }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 960px;
+            font-size: 0.92rem;
+        }
+
+        th, td {
+            border: 1px solid var(--border-color);
+            padding: 12px;
+            text-align: center;
+        }
+
+        th {
+            background: var(--header-bg);
+            font-weight: 600;
+        }
+
+        .day-column {
+            background: var(--header-bg);
+            font-weight: 700;
+            min-width: 110px;
+        }
+
+        .green { color: var(--text-green); font-weight: 700; }
+
+        .resource-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            margin: 30px 0;
+        }
+
+        .res-card {
+            background: var(--primary-bg);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: 18px;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .res-card h4 {
+            color: var(--accent-blue);
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 8px;
+        }
+
+        .res-card ul {
+            list-style: none;
+            font-size: 0.88rem;
+            line-height: 1.6;
+        }
+
+        .res-card li {
+            margin-bottom: 8px;
+            padding-left: 15px;
+            position: relative;
+        }
+
+        .res-card li::before {
+            content: "▹";
+            position: absolute;
+            left: 0;
+            color: var(--text-green);
+            font-weight: bold;
+        }
+
+        .history-section {
+            margin-top: 40px;
+            padding: 24px;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-xl);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .history-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .history-column {
+            background: rgba(255,255,255,0.12);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: 16px;
+            min-height: 180px;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .history-column h4 {
+            text-align: center;
+            margin-bottom: 12px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid var(--border-color);
+            font-size: 1.15rem;
+        }
+
+        .history-item {
+            padding: 8px 0;
+            border-bottom: 1px solid var(--border-color);
+            font-size: 0.9rem;
+        }
+
+        .status-blue  { color: var(--accent-blue); }
+        .status-green { color: var(--text-green); }
+        .status-red   { color: #ef4444; }
+
+        @media (max-width: 768px) {
+            .container { padding: 16px; }
+            #timer-display { width: 160px; height: 160px; }
+            .timer-text { font-size: 2rem; }
+            .progress-ring__background, .progress-ring__progress { stroke-width: 12; }
+        }
+        
+
+/* নতুন কোড যা আপনি সেখানে বসাবেন */
+.timer-layout {
+    display: grid;
+    grid-template-columns: 1fr 1.5fr 1fr; 
+    align-items: center;
+    gap: 20px;
+    width: 100%;
+}
+
+.timer-left {
+    text-align: left;
+    font-size: 16px;
+    line-height: 2;
+}
+
+.timer-center {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+}
+
+.timer-right {
+    text-align: left;
+    padding: 15px;
+    background: var(--card-bg);
+    border-radius: 12px;
+    border: 1px solid var(--border-color);
+    max-height: 280px;
+    overflow-y: auto;
+}
+
+@media (max-width: 992px) {
+    .timer-layout { grid-template-columns: 1fr; }
+    .timer-left, .timer-right { text-align: center; }
+}
+
+.routine-item-small {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px dashed var(--border-color);
+}
+
+.routine-item-small:last-child { 
+    border-bottom: none; 
+}
+
+.routine-subject-name {
+    font-weight: 600;
+    font-size: 0.9rem;
+    color: var(--text);
+}
+
+.routine-time-tag {
+    color: var(--break-color);
+    font-size: 0.8rem;
+    background: var(--header-bg);
+    padding: 2px 6px;
+    border-radius: 4px;
+}
+/* Widget Mode Modern Layout */
+body.widget-mode .timer-layout {
+    display: grid;
+    grid-template-columns: 1fr 1.5fr 1fr;
+    align-items: center;
+    gap: 20px;
+}
+
+body.widget-mode .timer-center {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+/* টাইমারের ঠিক নিচে বাটন কন্টেইনার */
+body.widget-mode .controls {
+    display: flex;
+    flex-direction: column; /* বাটনগুলো নিচে নিচে থাকবে */
+    align-items: center;
+    gap: 12px;
+    margin-top: 20px;
+}
+
+/* উইজেট মোডে বাটনের স্টাইল */
+body.widget-mode .btn-start {
+    width: 200px; /* সব বাটন সমান চওড়া হবে */
+    justify-content: center;
+}
+
+body.widget-mode #live-clock {
+    position: static; /* অ্যাবসোলিউট পজিশন বাতিল করবে */
+    transform: none;
+    font-size: 3.5rem !important;
+    text-align: center;
+    margin: 0 auto 20px auto;
+}
+
+/* উইজেট মোড চালু হলে ইনপুট বক্স দেখাবে */
+body.widget-mode #sub-task-container {
+    display: block !important;
+}
+
+/* হাইড করার সেকশন */
+body.widget-mode .table-responsive, 
+body.widget-mode .resource-grid, 
+body.widget-mode .history-section,
+body.widget-info-header {
+    display: none !important;
+}
+/* নিখুঁত এক্সিট বাটন */
+body.widget-mode #widget-toggle-btn {
+    position: relative;
+    width: 120px !important; /* আরও ছোট */
+    height: 32px;
+    padding: 0 12px;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    background: rgba(255, 255, 255, 0.05) !important;
+    color: #94a3b8 !important; /* হালকা গ্রে কালার */
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    border-radius: 6px; /* শার্প আধুনিক লুক */
+    margin-top: 15px;
+    transition: all 0.2s ease;
+}
+
+body.widget-mode #widget-toggle-btn:hover {
+    background: rgba(239, 68, 68, 0.1) !important;
+    color: #ef4444 !important;
+    border-color: rgba(239, 68, 68, 0.3) !important;
+}
+.history-item:hover button {
+    opacity: 1;
+}
+
+.history-item button {
+    opacity: 0.3;
+    transition: opacity 0.2s;
+}
+    </style>
+</head>
+<body data-theme="light" id="app-body">
+
+<div class="container">
+    <div class="header-info">
+   <div id="live-date">তারিখ লোডিং...</div> 
+    <div id="live-clock">০০:০০:০০</div>
+
+    <div class="header-right">
+        <button id="widget-toggle-btn" class="btn-start" style="background: #8b5cf6;" onclick="toggleWidget()">📱</button>
+        <button id="fullscreen-btn" class="btn-start" style="background: #0ea5e9;" onclick="toggleFullScreen()">🖥️</button>
+        <button class="btn-start pdf-btn" onclick="downloadPDFReport()">📊</button>
+        <button id="theme-toggle" class="theme-btn">🌙</button>
+    </div>
+</div>
+
+   <div class="timer-section">
+
+  <div class="timer-layout">
+    <div class="timer-left">
+    <div id="streak-box">🔥 Study Streak: <span id="streak-count">0</span> days</div>
+    <div style="font-size: 1rem; margin: 10px 0; color: var(--accent-blue);">
+        📅 আজকের মোট পড়া: <span id="today-total-time" style="font-weight:bold;">০ মিনিট</span>
+    </div>
+    <div>📊 Weekly Success Rate: <span id="weekly-rate">0%</span></div>
+    <div>🏆 Reward: <span id="reward-text">Keep Studying</span></div>
+</div>
+
+    <div class="timer-center">
+        <div id="status-label"><h4>এখনকার বিষয়:</h4></div>
+        <div id="current-task">লোডিং...</div>
+        <div id="timer-display">
+            <svg class="progress-ring" width="180" height="180">
+                <circle class="progress-ring__background" cx="90" cy="90" r="80"/>
+                <circle class="progress-ring__progress" cx="90" cy="90" r="80" stroke-dasharray="502.65" stroke-dashoffset="502.65"/>
+            </svg>
+            <div class="timer-text">00:00:00</div>
+        </div>
+        <div class="controls">
+            <button id="btn-start" class="btn-start">পড়া শুরু করলাম</button>
+        </div>
+    </div>
+
+    <div id="sub-task-container" style="margin-top: 10px; display: none;">
+    <input type="text" id="sub-task-input" placeholder="আজকের টপিক লিখুন..." 
+    style="width: 85%; padding: 8px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--card-bg); color: var(--text); text-align: center; font-size: 0.9rem;">
+</div>
+
+    <div class="timer-right">
+        <h4 style="margin-bottom: 12px; color: var(--accent-blue); border-bottom: 1px solid var(--border-color); padding-bottom: 5px;">আজকের রুটিন</h4>
+        <div id="today-routine-list"></div>
+    </div>
+</div>
+    <!-- CENTER (Timer) -->
+    
+
+    <!-- RIGHT SIDE (Empty space for balance) -->
+    
+
+  </div>
+
+</div>
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th rowspan="2" class="day-column">Shift</th>
+                    <th colspan="3">6 am to 10 am</th>
+                    <th colspan="2">7 pm to 10 pm</th>
+                    <th colspan="2">3 pm to 5 pm</th>
+                </tr>
+                <tr>
+                    <th>50 Minutes</th><th>80 Minutes</th><th>80 Minutes</th>
+                    <th>80 Minutes</th><th>80 Minutes</th>
+                    <th>Learn (50m)</th><th>Practice (70m)</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr><td class="day-column">Saturday</td><td>Calculus-II</td><td class="green">Real Analysis</td><td class="green">Complex Analysis</td><td>Physics-I</td><td>Physics-III</td><td>Graphic & Illustration</td><td>Illustrator Practice</td></tr>
+                <tr><td class="day-column">Sunday</td><td>Ordinary Diff.</td><td class="green">Mechanics</td><td class="green">Differential Geometry</td><td>Real Analysis</td><td>Complex Analysis</td><td>Math Lab</td><td>Practice</td></tr>
+                <tr><td class="day-column">Monday</td><td>Fortran</td><td class="green">Numerical Analysis</td><td>Statistics</td><td>Mechanics</td><td>Differential Geometry</td><td>Branding & Identity Design</td><td>Practice Logo</td></tr>
+                <tr><td class="day-column">Tuesday</td><td colspan="2" class="green">Abstract Algebra <br>(100 Minutes)</td><td class="green">Linear Programming <br>(100 Minutes)</td><td class="green">Math Lab</td><td>Numerical Analysis</td><td>Research MAT Classroom</td><td>Practice MAT Classroom</td></tr>
+                <tr><td class="day-column">Wednesday</td><td>Physics-I</td><td>Physics-III</td><td>Statistics</td><td>Abstract Algebra</td><td>Linear Programming</td><td>Advertising & Marketing Design</td><td>Research & Practice</td></tr>
+                <tr><td class="day-column">Thursday</td><td>Calculus-II</td><td>Ordinary Diff.</td><td>Fortran</td><td>Numerical Analysis</td><td>Real / Complex Analysis</td><td>Start 90 Days Challenge</td><td>Resource & Practice</td></tr>
+                <tr><td class="day-column">Friday</td><td>Statistics</td><td>Physics-I + III</td><td>Calculus-II</td><td>Ordinary Diff.</td><td>Fortran</td><td>Start 90 Days Challenge</td><td>Resource & Practice</td></tr>
+                <tr>
+                    <td class="day-column">Notes</td>
+                    <td colspan="5" style="font-size: 1.2rem; font-weight: bold; padding: 15px;">Practice Last Year Question</td>
+                    <td colspan="2">Review History</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="resource-grid">
+        <div class="res-card">
+            <h4>📐 গণিত (Pure Math) - পরীক্ষার কৌশল</h4>
+            <ul>
+                <li><h3>বোর্ড প্রশ্নের গুরুত্ব:</h3>জাতীয় বিশ্ববিদ্যালয়ের জন্য বিগত ৫-৭ বছরের বোর্ড প্রশ্ন সমাধান করা বাধ্যতামূলক। এটি আপনার আত্মবিশ্বাস অনেক বাড়িয়ে দেবে।</li>
+                <li><h3>থিওরেমের বর্ণনা ও চিত্র:</h3>থিওরেম প্রমাণের সময় শুধু গাণিতিক অংশ নয়, শুরুতে এর বিবৃতি (Statement) নির্ভুলভাবে লেখা প্র্যাকটিস করুন। যেখানে সম্ভব ছোট চিত্র বা ডায়াগ্রাম ব্যবহার করুন।</li>
+                <li><h3>প্র্যাকটিস বা অনুশীলন:</h3>ম্যাথমেটিক্যাল ক্যালকুলেশন বা সমস্যা সমাধানের বিষয়গুলোতে প্রচুর চর্চা প্রয়োজন। যত বেশি প্র্যাকটিস করবেন, পরীক্ষার হলে তত দ্রুত মেলাতে পারবেন।</li>
+                <li><h3>সাইড নোটের ব্যবহার:</h3>পরীক্ষার খাতায় কোনো বিশেষ সূত্র বা লজিক ব্যবহার করলে ডানপাশে সেটি ব্র্যাকেটে লিখে দেওয়ার অভ্যাস করুন। এতে পরীক্ষক আপনার স্বচ্ছ ধারণা সম্পর্কে নিশ্চিত হন।</li>
+                <li><h3>রিসোর্স:</h3> 
+                    <b>YouTube</b>, <b><a href="https://www.youtube.com/playlist?list=PLZYz0HABSQSkH2IL7cOLvquEJoDKjqu-g" target="_blank">Physics-I</a></b>, <b><a href="https://www.youtube.com/@hometutor55/courses" target="_blank">Home Tutor 55</a></b>, <b>AI নোটস</b>,  <b>Syed Math Care</b>,  <b>Pi Math Club</b>,  <b>Zmathecalschool</b></li>
+            </ul>
+        </div>
+        <div class="res-card">
+            <h4>⚛️ সফল পড়ার কৌশল </h4>
+            <ul>
+                <li><h3>টার্গেট সেট করা: </h3>পড়তে বসার আগেই ঠিক করুন আজ ঠিক কোন ২-৩টি উপপাদ্য বা অংক আপনি শেষ করবেন। লক্ষ্যহীনভাবে বই খুলে বসলে সময় নষ্ট হয়।</li>
+                <li><h3>লিখে পড়ার অভ্যাস: </h3>গণিতের ক্ষেত্রে "দেখে মনে হচ্ছে পারব" - এই ধারণাটি সবচেয়ে বিপজ্জনক। প্রতিটি অংক বা প্রমাণ অন্তত একবার হাতে কলমে না দেখে শেষ করার চেষ্টা করুন।</li>
+                <li><h3>লিঙ্কিং:</h3>এক বিষয়ের সাথে অন্য বিষয়ের সম্পর্ক খুঁজুন (যেমন: Linear Algebra-র সাথে গ্ৰুপ থিওরির সম্পর্ক)।</li>
+                <li><h3>ডিস্ট্রাকশন কন্ট্রোল:</h3>ডিসট্রাকশনকে ভয় পাবেন না, একে নিয়ন্ত্রণ করতে শিখুন। গভীর মনোযোগ দিয়ে করা এক ঘণ্টার কাজ, বিক্ষিপ্ত মনে করা সারাদিনের কাজের চেয়ে বেশি ফলদায়ক।
+                    বিশেষ করে ম্যাথ সলভ করার সময় মনোযোগের ব্যাঘাত ঘটলে খেই হারিয়ে যায়।</li>
+                <li><h3>রিসোর্স:</h3> <b>AI</b>,  <b>Walter Lewin Lectures</b>, <b>রেফারেন্স বই</b>।</li>
+            </ul>
+        </div>
+        <div class="res-card">
+            <h4>🎨 ডিজাইন ও স্কিল</h4>
+            <ul>
+                <li><h3>কেস স্টাডি তৈরি:</h3>শুধু ডিজাইন কপি না করে, কেন এই কালার বা ফন্ট ব্যবহার করা হলো সেটার পেছনের লজিক লিখে ছোট ছোট 'কেস স্টাডি' তৈরি করুন।
+                    বড় প্রজেক্টের আগে ছোট ছোট টুলস বা টেকনিক প্র্যাকটিস করুন।</li>
+                    <li><h3>টাইম বক্সিং:</h3>একটি ডিজাইন করতে নির্দিষ্ট সময় নির্ধারণ করুন। এতে কাজের গতি বাড়বে।</li>
+                <li>Behance বা Pinterest থেকে ডিজাইন কপি করে হাত পাকান।</li>
+                <li><h3>সফটওয়্যারের বাইরে চিন্তা করা</h3>ডিজাইন মানে শুধু মাউস ক্লিক করা নয়। কোনো কাজ শুরুর আগে খাতায় কলমে একটি রাফ স্কেচ করে নিন। এতে পিসিতে বসার পর কাজের গতি অনেক বেড়ে যায়।</li>
+                <li><h3>নিয়মিত আপডেট থাকা (Trend Analysis)</h3>প্রতিদিন অন্তত ১৫-২০ মিনিট ল্যাটেস্ট ডিজাইন ট্রেন্ড (যেমন: Minimalism, 3D elements, বা Retro style) নিয়ে স্টাডি করুন।</li>
+                <li><h3>রিসোর্স:</h3> <b>GfxMentor</b>, <b>YouTube (Illustrator)</b>।</li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="history-section">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+            <h3>৩০ দিনের হিস্টোরি ও প্রগ্রেস</h3>
+            <button class="btn-clear" onclick="clearTodayHistory()">আজকের হিস্টোরি মুছুন</button>
+        </div>
+        <div class="history-container" id="history-columns"></div>
+    </div>
+</div>
+
+<script>
+    // ১. সাউন্ড ইফেক্ট সেটআপ
+const alertSound = new Audio('https://actions.google.com/sounds/v1/alarms/beep_short.ogg');
+
+// ২. অ্যানিমেশন স্টাইল আপডেট
+document.querySelector('.progress-ring__progress').style.transition = "stroke-dashoffset 1s linear";
+
+// ৩. সাউন্ড প্লে করার ফাংশন
+function playAlert() {
+    alertSound.play().catch(e => console.log("Sound play blocked until user interacts with the page."));
+}
+const schedule = {
+    // Saturday, Sunday, Monday, Wednesday, Thursday, Friday (0, 1, 3, 4, 5, 6)
+    // Morning: 06:00-06:50 (50m) -> Break 10m -> 07:00-08:20 (80m) -> Break 20m -> 08:40-10:00 (80m)
+    // Afternoon: 15:00-15:50 (50m) -> 15:50-17:00 (70m) [No Break]
+    // Evening: 19:00-20:20 (80m) -> Break 20m -> 20:40-22:00 (80m)
+
+    6: { tasks: [
+        {s: "06:00", e: "06:50", n: "Calculus-II"}, 
+        {s: "07:00", e: "08:20", n: "Real Analysis"}, 
+        {s: "08:40", e: "10:00", n: "Complex Analysis"}, 
+        {s: "15:00", e: "15:50", n: "Graphic & Illustration"}, 
+        {s: "15:50", e: "17:00", n: "Illustrator Practice"}, 
+        {s: "19:00", e: "20:20", n: "Physics-I"}, 
+        {s: "20:40", e: "22:00", n: "Physics-III"}] 
+    },
+    0: { tasks: [
+        {s: "06:00", e: "06:50", n: "Ordinary Diff."}, 
+        {s: "07:00", e: "08:20", n: "Mechanics"}, 
+        {s: "08:40", e: "10:00", n: "Differential Geometry"}, 
+        {s: "15:00", e: "15:50", n: "Math Lab"}, 
+        {s: "15:50", e: "17:00", n: "Practice"}, 
+        {s: "19:00", e: "20:20", n: "Real Analysis"}, 
+        {s: "20:40", e: "22:00", n: "Complex Analysis"}] 
+    },
+    1: { tasks: [
+        {s: "06:00", e: "06:50", n: "Fortran"}, 
+        {s: "07:00", e: "08:20", n: "Numerical Analysis"}, 
+        {s: "08:40", e: "10:00", n: "Statistics"}, 
+        {s: "15:00", e: "15:50", n: "Branding & Identity Design"}, 
+        {s: "15:50", e: "17:00", n: "Practice Logo"}, 
+        {s: "19:00", e: "20:20", n: "Mechanics"}, 
+        {s: "20:40", e: "22:00", n: "Differential Geometry"}] 
+    },
+    2: { tasks: [
+        // Tuesday Special: 100m Study -> 40m Break -> 100m Study
+        {s: "06:00", e: "07:40", n: "Abstract Algebra"}, 
+        {s: "08:20", e: "10:00", n: "Linear Programming"}, 
+        {s: "15:00", e: "15:50", n: "Research MAT Classroom"}, 
+        {s: "15:50", e: "17:00", n: "Practice MAT Classroom"}, 
+        {s: "19:00", e: "20:20", n: "Numerical Analysis"},
+        {s: "20:40", e: "22:00", n: "Math Lab"}] 
+    },
+    3: { tasks: [
+        {s: "06:00", e: "06:50", n: "Physics-I"}, 
+        {s: "07:00", e: "08:20", n: "Physics-III"}, 
+        {s: "08:40", e: "10:00", n: "Statistics"}, 
+        {s: "15:00", e: "15:50", n: "Advertising & Marketing Design"}, 
+        {s: "15:50", e: "17:00", n: "Research & Practice"}, 
+        {s: "19:00", e: "20:20", n: "Abstract Algebra"}, 
+        {s: "20:40", e: "22:00", n: "Linear Programming"}] 
+    },
+    4: { tasks: [
+        {s: "06:00", e: "06:50", n: "Calculus-II"}, 
+        {s: "07:00", e: "08:20", n: "Ordinary Diff."}, 
+        {s: "08:40", e: "10:00", n: "Fortran"}, 
+        {s: "15:00", e: "15:50", n: "Start 90 Days Challenge"}, 
+        {s: "15:50", e: "17:00", n: "Resource & Practice"}, 
+        {s: "19:00", e: "20:20", n: "Numerical Analysis"}, 
+        {s: "20:40", e: "22:00", n: "Real / Complex Analysis"}] 
+    },
+    5: { tasks: [
+        {s: "06:00", e: "06:50", n: "Statistics"}, 
+        {s: "07:00", e: "08:20", n: "Physics-I + III"}, 
+        {s: "08:40", e: "10:00", n: "Calculus-II"}, 
+        {s: "15:00", e: "15:50", n: "Start 90 Days Challenge"}, 
+        {s: "15:50", e: "17:00", n: "Resource & Practice"}, 
+        {s: "19:00", e: "20:20", n: "Ordinary Diff."}, 
+        {s: "20:40", e: "22:00", n: "Fortran"}] 
+    }
+};
+
+let currentSubject = "";
+let isReading = false;
+let startTimeMs = null;
+let currentTaskStartStr = null;
+const circumference = 2 * Math.PI * 80;
+
+function updateDateTime() {
+    const now = new Date();
+    document.getElementById('live-date').innerText = now.toLocaleDateString('bn-BD', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+    document.getElementById('live-clock').innerText = now.toLocaleTimeString('bn-BD');
+}
+
+function runTimer() {
+    const today = new Date().toLocaleDateString('bn-BD');
+const lockID = `lock_${today}_${currentSubject}`;
+
+const savedStart = localStorage.getItem(`start_${lockID}`);
+if (savedStart && !startTimeMs) {
+    startTimeMs = new Date(savedStart);
+    isReading = true;
+}
+    const now = new Date();
+    const day = now.getDay();
+    const currentTime = now.getHours().toString().padStart(2,'0') + ":" + now.getMinutes().toString().padStart(2,'0');
+
+    let currentTaskName = "এখন বিশ্রামের সময়";
+    let countdownText = "00:00:00";
+    let isTaskActive = false;
+    let nextTargetTime = null;
+    let taskStart = null;
+
+    if (schedule[day]) {
+        const tasks = schedule[day].tasks;
+        const active = tasks.find(t => currentTime >= t.s && currentTime < t.e);
+
+        if (active) {
+            currentTaskName = active.n;
+            currentSubject = active.n;
+            isTaskActive = true;
+            nextTargetTime = active.e;
+            taskStart = active.s;
+
+            if (currentTaskStartStr !== active.s) {
+                currentTaskStartStr = active.s;
+                isReading = false;
+                startTimeMs = null;
+            }
+        } else {
+            const nextTask = tasks.find(t => t.s > currentTime);
+            if (nextTask) {
+                currentTaskName = `বিশ্রাম 
+                (পরবর্তী: ${nextTask.n})`;
+                nextTargetTime = nextTask.s;
+            }
+        }
+    }
+
+    if (nextTargetTime) {
+        const [eh, em] = nextTargetTime.split(':');
+        const target = new Date(now);
+        target.setHours(parseInt(eh), parseInt(em), 0, 0);
+
+        let diff = target - now;
+        if (diff < 0) diff = 0;
+
+        const h = Math.floor(diff / 3600000);
+        const m = Math.floor((diff % 3600000) / 60000);
+        const s = Math.floor((diff % 60000) / 1000);
+        countdownText = `${h.toString().padStart(2,'0')}:${m.toString().padStart(2,'0')}:${s.toString().padStart(2,'0')}`;
+
+  // runTimer ফাংশনের ভেতরের সেশন শেষের কন্ডিশনটি এভাবে আপডেট করুন:
+if (isTaskActive && diff <= 1000 && isReading) { 
+    isReading = false; // আগে ভেরিয়েবল ফলস করুন যাতে checkMissedTasks বাধা না দেয়
+    logStatus('পড়া সম্পন্ন'); 
+    startTimeMs = null;
+    playAlert();
+    
+    const btn = document.getElementById('btn-start');
+    if(btn) {
+        btn.innerText = "পড়া সম্পন্ন";
+        btn.disabled = true;
+    }
+}
+
+        const progressCircle = document.querySelector('.progress-ring__progress');
+        const timerTextEl = document.querySelector('.timer-text');
+        timerTextEl.innerText = countdownText;
+
+        if (isTaskActive && taskStart) {
+            const [sh, sm] = taskStart.split(':');
+            const start = new Date(now);
+            start.setHours(parseInt(sh), parseInt(sm), 0, 0);
+
+            const totalMs = target - start;
+            const elapsedMs = now - start;
+            const progress = Math.min(1, elapsedMs / totalMs);
+
+            const offset = circumference * (1 - progress);
+            progressCircle.style.strokeDashoffset = offset;
+        } else {
+            progressCircle.style.strokeDashoffset = circumference;
+        }
+    } else {
+        document.querySelector('.timer-text').innerText = "00:00:00";
+        document.querySelector('.progress-ring__progress').style.strokeDashoffset = circumference;
+    }
+
+    document.getElementById('current-task').innerText = currentTaskName;
+    updateButtonState(isTaskActive);
+}
+
+function updateButtonState(isTaskActive) {
+    const today = new Date().toLocaleDateString('bn-BD');
+    const lockID = `lock_${today}_${currentSubject}`;
+    const taskStatus = localStorage.getItem(lockID);
+    const btn = document.getElementById('btn-start');
+
+    if (btn) {
+        // যদি পড়ার সেশন রানিং থাকে (isReading), তবে বাটন ডিসেবল হবে এবং টেক্সট বদলাবে
+        if (isReading || taskStatus === "true" || taskStatus === "failed") {
+            btn.disabled = true;
+            btn.innerText = (taskStatus === "true") ? "পড়া সম্পন্ন" : "পড়া শুরু করা হয়েছে";
+            btn.style.opacity = "0.6";
+        } else {
+            // শুধুমাত্র একটিভ টাস্ক থাকলে বাটন এনাবল হবে
+            btn.disabled = !isTaskActive;
+            btn.innerText = "পড়া শুরু করলাম";
+            btn.style.opacity = "1";
+        }
+    }
+}
+
+function checkMissedTasks() {
+    const now = new Date();
+    // মাসের ১ম তারিখ থেকে লুপ শুরু
+    let tempDate = new Date(now.getFullYear(), now.getMonth(), 1);
+
+    while (tempDate <= now) {
+        const dateStr = tempDate.toLocaleDateString('bn-BD');
+        const day = tempDate.getDay(); 
+        const isToday = dateStr === now.toLocaleDateString('bn-BD');
+        const currentTime = now.getHours().toString().padStart(2,'0') + ":" + now.getMinutes().toString().padStart(2,'0');
+
+        if (schedule[day]) {
+            schedule[day].tasks.forEach(task => {
+                const lockID = `lock_${dateStr}_${task.n}`;
+                const currentStoredStatus = localStorage.getItem(lockID);
+
+                // শর্ত: সময় পার হয়ে গেলে (অতীতের দিন বা আজকের অতিক্রান্ত সময়)
+                if (!isToday || currentTime >= task.e) {
+                    
+                    // ১. যদি 'পড়তেছি' থাকে (অর্থাৎ আপনি বাটনে ক্লিক করেছিলেন), তবে সেটি এখন সম্পন্ন
+                    if (currentStoredStatus === "পড়তেছি") {
+                        logStatus('পড়া সম্পন্ন', dateStr, task.n);
+                    } 
+                    // ২. যদি কোনো ডাটাই না থাকে (আপনি ক্লিকই করেননি), তবেই ইনকমপ্লিট দেখাবে
+                    else if (!currentStoredStatus) {
+                        logStatus('পড়া সম্পন্ন হয় নি', dateStr, task.n);
+                    }
+                }
+            });
+        }
+        tempDate.setDate(tempDate.getDate() + 1);
+    }
+}
+
+function logStatus(status, targetDate = null, targetSubject = null) {
+    const subjectToLog = targetSubject || currentSubject;
+    if (!subjectToLog) return;
+
+    const now = new Date();
+    const today = targetDate || now.toLocaleDateString('bn-BD');
+    const lockID = `lock_${today}_${subjectToLog}`;
+    
+    if (status === 'পড়তেছি') {
+        localStorage.setItem(lockID, 'পড়তেছি');
+        updateButtonState(true); 
+        return;
+    }
+
+    let history = JSON.parse(localStorage.getItem('studyHistory')) || [];
+    
+    // চেক: যদি এই দিনের এই বিষয়ের ডাটা অলরেডি 'পড়া সম্পন্ন' হয়ে থাকে, তবে আর ইনকমপ্লিট করার দরকার নেই
+    const existingRecord = history.find(i => i.date === today && i.subject === subjectToLog);
+    if (existingRecord && existingRecord.status === 'পড়া সম্পন্ন' && status === 'পড়া সম্পন্ন হয় নি') {
+        return; 
+    }
+
+    let durationMinutes = 0;
+    if (status === 'পড়া সম্পন্ন') {
+        localStorage.setItem(lockID, 'true');
+        durationMinutes = parseInt(localStorage.getItem(`session_duration_${lockID}`)) || 0;
+    } else {
+        localStorage.setItem(lockID, 'failed');
+    }
+
+    let entry = {
+        date: today,
+        time: now.toLocaleTimeString('bn-BD'),
+        subject: subjectToLog,
+        subTask: localStorage.getItem(`subtask_${lockID}`) || "",
+        status: status,
+        duration: durationMinutes
+    };
+
+    // পুরনো একই এন্ট্রি থাকলে মুছে ফেলে নতুনটি যোগ করা
+    history = history.filter(i => !(i.date === today && i.subject === subjectToLog));
+    history.unshift(entry);
+    localStorage.setItem('studyHistory', JSON.stringify(history));
+
+    displayHistory();
+    updateDailyTotalTime();
+}
+
+function displayHistory() {
+    const history = JSON.parse(localStorage.getItem('studyHistory')) || [];
+    const container = document.getElementById('history-columns');
+    
+    const now = new Date();
+    const currentMonth = now.getMonth(); // ০-১১ হিসেবে
+    const currentYear = now.getFullYear();
+
+    // ১. শুধুমাত্র বর্তমান মাসের ডাটা ফিল্টার করা
+    const monthlyHistory = history.filter(item => {
+        const enNums = item.date.replace(/[০-৯]/g, d => "০১২৩৪৫৬৭৮৯".indexOf(d));
+        const [d, m, y] = enNums.split('/').map(Number);
+        const itemDate = new Date(y, m - 1, d);
+        return itemDate.getMonth() === currentMonth && itemDate.getFullYear() === currentYear;
+    });
+
+    // ২. ফিল্টার করা ডাটাকে তারিখ অনুযায়ী গ্রুপ করা
+    const grouped = monthlyHistory.reduce((acc, item) => {
+        if (!acc[item.date]) acc[item.date] = [];
+        acc[item.date].push(item);
+        return acc;
+    }, {});
+
+    // ৩. তারিখ সর্টিং (বড় থেকে ছোট)
+    const sortedDates = Object.keys(grouped).sort((a, b) => {
+        const getStandardDate = (dateStr) => {
+            const enNums = dateStr.replace(/[০-৯]/g, d => "০১২৩৪৫৬৭৮৯".indexOf(d));
+            const [d, m, y] = enNums.split('/').map(Number);
+            return new Date(y, m - 1, d).getTime();
+        };
+        return getStandardDate(b) - getStandardDate(a);
+    });
+
+    let completeHTML = '';
+    let incompleteHTML = '';
+
+    sortedDates.forEach(date => {
+        const enNums = date.replace(/[০-৯]/g, d => "০১২৩৪৫৬৭৮৯".indexOf(d));
+        const [d, m, y] = enNums.split('/').map(Number);
+        const dateObj = new Date(y, m - 1, d);
+        const dayName = dateObj.toLocaleDateString('bn-BD', { weekday: 'long' });
+
+        const completes = grouped[date].filter(i => i.status === "পড়া সম্পন্ন");
+        const incompletes = grouped[date].filter(i => i.status === "পড়া সম্পন্ন হয় নি");
+
+        if (completes.length > 0) {
+            const subjects = completes.map(i => 
+                `${i.subject} (${i.subTask || "No topic"}) - (${i.duration}m)`
+            ).join('<br>');
+            
+            completeHTML += `
+                <div class="history-item" style="margin-bottom: 15px; padding: 10px; border-left: 4px solid var(--text-green); background: rgba(22, 163, 74, 0.05); border-radius: 4px; position: relative;">
+                    <strong style="color: var(--accent-blue);">${date} (${dayName})</strong>
+                    <button onclick="deleteSpecificDay('${date}')" style="position: absolute; right: 5px; top: 5px; background: none; border: none; color: #ef4444; cursor: pointer; font-size: 12px;">🗑️</button><br>
+                    <span style="font-size: 0.95rem;">${subjects}</span>
+                </div>`;
+        }
+
+        if (incompletes.length > 0) {
+            const subjects = incompletes.map(i => i.subject).join(', ');
+            incompleteHTML += `
+                <div class="history-item" style="margin-bottom: 15px; padding: 10px; border-left: 4px solid #ef4444; background: rgba(239, 68, 68, 0.05); border-radius: 4px;">
+                    <strong style="color: #ef4444;">${date} (${dayName})</strong><br>
+                    <span style="font-size: 0.95rem;">${subjects}</span>
+                </div>`;
+        }
+    });
+
+    container.innerHTML = `
+        <div class="history-row" style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; width: 100%;">
+            <div style="background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 12px; padding: 15px;">
+                <h3 style="color: var(--text-green); border-bottom: 2px solid var(--text-green); padding-bottom: 8px; text-align: center; margin-bottom: 15px;">COMPLETED</h3>
+                <div style="max-height: 450px; overflow-y: auto;">${completeHTML || '<p style="text-align:center; color:gray;">Empty</p>'}</div>
+            </div>
+            <div style="background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 12px; padding: 15px;">
+                <h3 style="color: #ef4444; border-bottom: 2px solid #ef4444; padding-bottom: 8px; text-align: center; margin-bottom: 15px;">INCOMPLETED</h3>
+                <div style="max-height: 450px; overflow-y: auto;">${incompleteHTML || '<p style="text-align:center; color:gray;">Empty</p>'}</div>
+            </div>
+        </div>
+    `;
+}
+
+function updateDailyTotalTime() {
+    const history = JSON.parse(localStorage.getItem('studyHistory')) || [];
+    const today = new Date().toLocaleDateString('bn-BD');
+    
+    // শুধুমাত্র 'পড়া সম্পন্ন' ডাটাগুলো যোগ করবে
+    const totalMinutes = history
+        .filter(item => item.date === today && item.status === "পড়া সম্পন্ন")
+        .reduce((sum, item) => sum + (parseInt(item.duration) || 0), 0);
+
+    const hours = Math.floor(totalMinutes / 60);
+    const mins = totalMinutes % 60;
+    
+    const displayEl = document.getElementById('today-total-time');
+    if(displayEl) {
+        displayEl.innerText = totalMinutes > 0 
+            ? (hours > 0 ? `${hours} ঘণ্টা ${mins} মিনিট` : `${mins} মিনিট`) 
+            : "০ মিনিট";
+    }
+}
+
+// পেজ লোড হওয়ার সময় কল হবে
+updateDailyTotalTime();
+
+function clearTodayHistory() {
+    if (!confirm("আজকের হিস্টোরি মুছে ফেলবেন?")) return;
+    const today = new Date().toLocaleDateString('bn-BD');
+    let history = JSON.parse(localStorage.getItem('studyHistory')) || [];
+    history = history.filter(i => i.date !== today);
+    localStorage.setItem('studyHistory', JSON.stringify(history));
+
+    Object.keys(localStorage).forEach(k => {
+        if (k.startsWith(`lock_${today}_`)) localStorage.removeItem(k);
+    });
+
+    displayHistory();
+}
+
+const themeToggle = document.getElementById('theme-toggle');
+const body = document.body;
+
+function setTheme(theme) {
+    body.setAttribute('data-theme', theme);
+    localStorage.setItem('theme', theme);
+    themeToggle.textContent = theme === 'dark' ? '☀️' : '🌙';
+}
+
+const savedTheme = localStorage.getItem('theme');
+if (savedTheme) {
+    setTheme(savedTheme);
+} else {
+    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    setTheme(prefersDark ? 'dark' : 'light');
+}
+
+themeToggle.addEventListener('click', () => {
+    const current = body.getAttribute('data-theme') || 'light';
+    setTheme(current === 'dark' ? 'light' : 'dark');
+});
+
+document.getElementById('btn-start').onclick = () => {
+    if (currentSubject && !isReading) {
+        const now = new Date();
+        const today = now.toLocaleDateString('bn-BD');
+        const lockID = `lock_${today}_${currentSubject}`;
+
+        if (localStorage.getItem(lockID) === "true" || localStorage.getItem(lockID) === "failed") return;
+
+        const dayTasks = schedule[now.getDay()].tasks;
+        const active = dayTasks.find(t => {
+            const currentTime = now.getHours().toString().padStart(2,'0') + ":" + now.getMinutes().toString().padStart(2,'0');
+            return currentTime >= t.s && currentTime < t.e;
+        });
+
+        if (active) {
+            const [eh, em] = active.e.split(':');
+            const targetTime = new Date(now);
+            targetTime.setHours(parseInt(eh), parseInt(em), 0, 0);
+            
+            const remainingMs = targetTime - now;
+            
+            if (remainingMs >= 60000) { 
+                const sessionDurationMinutes = Math.floor(remainingMs / 60000);
+                
+                // পরিবর্তন: সেশন শুরু হওয়ার সময়টি লোকাল স্টোরেজে স্থায়ীভাবে রাখা
+                localStorage.setItem(`start_timestamp_${lockID}`, now.getTime());
+                localStorage.setItem(`session_duration_${lockID}`, sessionDurationMinutes);
+                
+                const subTaskInput = document.getElementById('sub-task-input');
+                localStorage.setItem(`subtask_${lockID}`, subTaskInput ? subTaskInput.value.trim() : "");
+
+                isReading = true;
+                logStatus('পড়তেছি'); 
+                updateButtonState(true); 
+            } else {
+                alert("সেশন শেষ হতে ১ মিনিটের কম সময় বাকি আছে।");
+            }
+        }
+    }
+};
+
+setInterval(() => {
+    runTimer();
+    updateDateTime();
+}, 1000);
+// পেজ লোড হওয়ার সময় চেক করবে
+checkMissedTasks();
+
+// প্রতি ৫ মিনিটে একবার চেক করবে কোনো টাস্ক মিস হয়েছে কি না
+setInterval(() => {
+    checkMissedTasks();
+}, 300000);
+
+displayHistory();
+updateDateTime();
+runTimer();
+calculateStreak();
+calculateWeeklyRate();
+calculateReward();
+async function downloadPDFReport() {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF('landscape'); 
+    const history = JSON.parse(localStorage.getItem('studyHistory')) || [];
+
+    // --- গত মাসের ডাটা ফিল্টারিং লজিক শুরু ---
+    const now = new Date();
+    const lastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    const lastMonthYear = lastMonth.getFullYear();
+    const lastMonthIndex = lastMonth.getMonth(); // ০-১১ হিসেবে ইনডেক্স
+
+    const filteredHistory = history.filter(item => {
+        // বাংলা সংখ্যাকে ইংরেজিতে রূপান্তর করে ডেট অবজেক্ট তৈরি
+        const enNums = item.date.replace(/[০-৯]/g, d => "০১২৩৪৫৬৭৮৯".indexOf(d));
+        const [d, m, y] = enNums.split('/').map(Number);
+        const itemDate = new Date(y, m - 1, d);
+        
+        // চেক করুন আইটেমটি গত মাসের কি না
+        return itemDate.getMonth() === lastMonthIndex && itemDate.getFullYear() === lastMonthYear;
+    });
+
+    if (filteredHistory.length === 0) {
+        alert("দুঃখিত, গত মাসের কোনো হিস্টোরি পাওয়া যায়নি!");
+        return;
+    }
+    // --- গত মাসের ডাটা ফিল্টারিং লজিক শেষ ---
+
+    // এখন 'history' এর বদলে 'filteredHistory' ব্যবহার করে গ্রুপিং করুন
+    const grouped = filteredHistory.reduce((acc, item) => {
+        if (!acc[item.date]) acc[item.date] = [];
+        acc[item.date].push(item);
+        return acc;
+    }, {});
+
+    const sortedDates = Object.keys(grouped).sort((a, b) => {
+        const getStandardDate = (dateStr) => {
+            const enNums = dateStr.replace(/[০-৯]/g, d => "০১২৩৪৫৬৭৮৯".indexOf(d));
+            const [d, m, y] = enNums.split('/').map(Number);
+            return new Date(y, m - 1, d).getTime();
+        };
+        return getStandardDate(b) - getStandardDate(a);
+    });
+
+    // সামগ্রিক হিসেব রাখার ভেরিয়েবল
+    let totalAllTasks = 0;
+    let totalDoneTasks = 0;
+
+    const tableData = sortedDates.map(date => {
+    const tasks = grouped[date];
+    // বিষয়ের সাথে ব্র্যাকেটে সময় যুক্ত করা হয়েছে
+    const completed = tasks.filter(i => i.status === "পড়া সম্পন্ন")
+        .map(i => `${i.subject} (${i.subTask || "-"}) (${i.duration}m)`).join(', ');
+    const incompleted = tasks.filter(i => i.status === "পড়া সম্পন্ন হয় নি").map(i => i.subject).join(', ');
+        
+        const total = tasks.length;
+        const done = tasks.filter(i => i.status === "পড়া সম্পন্ন").length;
+        const rate = total > 0 ? Math.round((done / total) * 100) : 0;
+
+        // সামগ্রিক গড়ের জন্য যোগ করা হচ্ছে
+        totalAllTasks += total;
+        totalDoneTasks += done;
+
+        let comment = "";
+        if (rate === 0) comment = "No Progress (Critical)";
+        else if (rate <= 40) comment = "Failed! Work Harder";
+        else if (rate <= 60) comment = "Below Average! Need More Focus";
+        else if (rate <= 80) comment = "Good Effort,Keep Going!";
+        else if (rate <= 90) comment = "Excellent Work!";
+        else comment = "Champion Performance!";
+
+        const displayDate = date.replace(/[০-৯]/g, d => "0123456789"["০১২৩৪৫৬৭৮৯".indexOf(d)]).replace('/20', '/');
+        return [displayDate, completed || '-', incompleted || '-', rate + "%", comment];
+    });
+
+    // সামগ্রিক গড় রেট বের করা
+    const overallRate = totalAllTasks > 0 ? Math.round((totalDoneTasks / totalAllTasks) * 100) : 0;
+
+    // হেডার ডিজাইন
+    doc.setFillColor(41, 128, 185);
+    doc.rect(0, 0, 300, 25, 'F');
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(22);
+    doc.setTextColor(255, 255, 255);
+    const pageWidth = doc.internal.pageSize.getWidth();
+    doc.text("Study & Skill PERFORMANCE TRACKER", pageWidth / 2, 17, { align: 'center' });
+
+    // অটো টেবিল জেনারেট
+    doc.autoTable({
+        startY: 30,
+        head: [['DATE', 'COMPLETED', 'INCOMPLETED', 'SUCCESS', 'COMMENTS']],
+        body: tableData,
+        theme: 'grid',
+        headStyles: { fillColor: [44, 62, 80], textColor: 255, fontSize: 11, halign: 'center', fontStyle: 'bold' },
+        bodyStyles: { fontSize: 9, valign: 'middle' },
+        columnStyles: {
+            0: { cellWidth: 22, halign: 'center', fontStyle: 'bold' },
+            1: { cellWidth: 100 }, 
+            2: { cellWidth: 100 }, 
+            3: { cellWidth: 28, halign: 'center', fontStyle: 'bold' },
+            4: { cellWidth: 40, halign: 'center' }
+        },
+        didParseCell: function(data) {
+            if (data.section === 'body' && data.column.index === 1 && data.cell.raw !== '-') data.cell.styles.textColor = [22, 163, 74]; 
+            if (data.section === 'body' && data.column.index === 2 && data.cell.raw !== '-') data.cell.styles.textColor = [220, 38, 38]; 
+            if (data.section === 'body' && data.column.index === 3) {
+                const rate = parseInt(data.cell.raw);
+                if (rate <= 40) data.cell.styles.textColor = [220, 38, 38];
+                else if (rate >= 91) data.cell.styles.textColor = [37, 99, 235];
+            }
+        },
+        alternateRowStyles: { fillColor: [248, 250, 252] },
+        margin: { left: 5, right: 5 }
+    });
+
+    // ৫. সামগ্রিক সাফল্যের হিসেব (Summary Section)
+    const finalY = doc.lastAutoTable.finalY + 10; // টেবিলের ঠিক পরে
+    
+    doc.setFillColor(241, 245, 249); // হালকা ব্যাকগ্রাউন্ড
+    doc.roundedRect(14, finalY, 269, 25, 3, 3, 'F');
+    
+    doc.setFontSize(12);
+    doc.setTextColor(44, 62, 80);
+    doc.setFont("helvetica", "bold");
+    doc.text("MONTHLY PERFORMANCE SUMMARY", 20, finalY + 10);
+    
+    doc.setFontSize(10);
+    doc.setFont("helvetica", "normal");
+    doc.text(`Total Tasks: ${totalAllTasks} | Completed: ${totalDoneTasks} | Incomplete: ${totalAllTasks - totalDoneTasks}`, 20, finalY + 18);
+    
+    // সামগ্রিক সাকসেস রেট বড় করে দেখানো
+    doc.setFontSize(16);
+    if (overallRate <= 40) doc.setTextColor(220, 38, 38);
+    else if (overallRate >= 91) doc.setTextColor(37, 99, 235);
+    else doc.setTextColor(22, 163, 74);
+    
+    doc.text(`Average Success: ${overallRate}%`, 220, finalY + 15);
+
+    // --- ফাইলের নামের জন্য গত মাসের নাম বের করা শুরু ---
+    const monthNamesEn = [
+        "January", "February", "March", "April", "May", "June",
+        "July", "August", "September", "October", "November", "December"
+    ];
+    const reportMonthName = monthNamesEn[lastMonthIndex]; // গত মাসের ইংরেজি নাম
+    // --- ফাইলের নামের জন্য গত মাসের নাম বের করা শেষ ---
+
+    // পিডিএফ সেভ করার সময় নতুন নাম ব্যবহার
+    doc.save(`${reportMonthName}_Performance_Report_${new Date().toISOString().slice(0,10)}.pdf`);
+}
+
+function calculateStreak() {
+
+    const history = JSON.parse(localStorage.getItem('studyHistory')) || [];
+
+    const completedDays = [...new Set(
+        history
+        .filter(i => i.status === "পড়া সম্পন্ন")
+        .map(i => i.date)
+    )];
+
+    let streak = 0;
+    let today = new Date();
+
+    while(true){
+        const dateStr = today.toLocaleDateString('bn-BD');
+
+        if(completedDays.includes(dateStr)){
+            streak++;
+            today.setDate(today.getDate()-1);
+        }else{
+            break;
+        }
+    }
+
+    document.getElementById("streak-count").innerText = streak;
+}
+function calculateWeeklyRate(){
+
+    const history = JSON.parse(localStorage.getItem('studyHistory')) || [];
+
+    const now = new Date();
+    const weekAgo = new Date();
+    weekAgo.setDate(now.getDate()-7);
+
+    let total = 0;
+    let completed = 0;
+
+    history.forEach(item => {
+
+        const itemDate = new Date(item.date);
+
+        if(itemDate >= weekAgo){
+
+            total++;
+
+            if(item.status === "পড়া সম্পন্ন"){
+                completed++;
+            }
+
+        }
+
+    });
+
+    const rate = total > 0 ? Math.round((completed/total)*100) : 0;
+
+    document.getElementById("weekly-rate").innerText = rate + "%";
+
+}
+function calculateReward(){
+
+    const rateText = document.getElementById("weekly-rate").innerText;
+    const rate = parseInt(rateText);
+
+    let reward = "Keep Studying 💪";
+
+    if(rate >= 90){
+        reward = "🏆 Champion";
+    }
+    else if(rate >= 70){
+        reward = "⭐ Excellent";
+    }
+    else if(rate >= 50){
+        reward = "👍 Good Progress";
+    }
+
+    document.getElementById("reward-text").innerText = reward;
+
+}
+function updateTodayRoutineList() {
+    const now = new Date();
+    const day = now.getDay();
+    const listContainer = document.getElementById('today-routine-list');
+    
+    // schedule অবজেক্ট থেকে আজকের দিনের টাস্কগুলো নিচ্ছি
+    if (schedule[day]) {
+        const tasks = schedule[day].tasks;
+        listContainer.innerHTML = tasks.map(t => `
+            <div class="routine-item-small">
+                <span class="routine-subject-name">${t.n}</span>
+                <span class="routine-time-tag">${t.s} - ${t.e}</span>
+            </div>
+        `).join('');
+    } else {
+        listContainer.innerHTML = "<p style='color:var(--break-color); text-align:center;'>আজকের কোনো রুটিন পাওয়া যায়নি</p>";
+    }
+}
+
+// পেজ লোড হওয়ার সময় লিস্টটি দেখানোর জন্য কল করা হলো
+updateTodayRoutineList();
+function toggleWidget() {
+    const isWidget = document.body.classList.toggle('widget-mode');
+    const toggleBtn = document.getElementById('widget-toggle-btn');
+    const timerCenter = document.querySelector('.timer-center');
+    const controls = document.querySelector('.controls');
+    const liveClock = document.getElementById('live-clock');
+    const subTaskContainer = document.getElementById('sub-task-container'); // নতুন ভেরিয়েবল
+
+    if (isWidget) {
+        toggleBtn.innerHTML = "🖥️";
+        toggleBtn.style.background = "#ef4444";
+        
+        timerCenter.prepend(liveClock);
+        timerCenter.appendChild(controls);
+        controls.appendChild(toggleBtn);
+        
+        // উইজেট মোডে ইনপুট বক্সটি টাইমার ডিসপ্লের নিচে নিয়ে আসা
+        const timerDisplay = document.getElementById('timer-display');
+        timerDisplay.after(subTaskContainer);
+    } else {
+        toggleBtn.innerHTML = "📱";
+        toggleBtn.style.background = "#8b5cf6";
+        
+        document.querySelector('.header-info').prepend(liveClock);
+        document.querySelector('.timer-section').appendChild(controls);
+        document.querySelector('.header-right').prepend(toggleBtn);
+    }
+}
+function toggleFullScreen() {
+    if (!document.fullscreenElement) {
+        // ফুল স্ক্রিন মোডে প্রবেশ
+        document.documentElement.requestFullscreen().catch(err => {
+            alert(`Error attempting to enable full-screen mode: ${err.message}`);
+        });
+    } else {
+        // ফুল স্ক্রিন মোড থেকে বের হওয়া
+        if (document.exitFullscreen) {
+            document.exitFullscreen();
+        }
+    }
+}
+
+// ফুল স্ক্রিন স্টেট অনুযায়ী বাটনের লেখা পরিবর্তন (ঐচ্ছিক)
+document.addEventListener('fullscreenchange', () => {
+    const btn = document.getElementById('fullscreen-btn');
+    if (document.fullscreenElement) {
+        btn.innerHTML = "Exit Full Screen";
+        btn.style.background = "#ef4444";
+    } else {
+        btn.innerHTML = "🖥️";
+        btn.style.background = "#0ea5e9";
+    }
+});
+function deleteSpecificDay(targetDate) {
+    if (!confirm(`${targetDate} তারিখের সকল হিস্টোরি মুছে ফেলবেন?`)) return;
+
+    // ১. মূল হিস্টোরি অ্যারে থেকে ফিল্টার করা
+    let history = JSON.parse(localStorage.getItem('studyHistory')) || [];
+    history = history.filter(item => item.date !== targetDate);
+    localStorage.setItem('studyHistory', JSON.stringify(history));
+
+    // ২. লোকাল স্টোরেজের লকিং কী (Lock Keys) গুলো মুছে ফেলা
+    Object.keys(localStorage).forEach(key => {
+        if (key.includes(targetDate)) {
+            localStorage.removeItem(key);
+        }
+    });
+
+    // ৩. ইন্টারফেস আপডেট
+    displayHistory();
+    updateDailyTotalTime();
+    alert("ডিলিট সম্পন্ন হয়েছে।");
+}
+function restoreReadingSession() {
+    const now = new Date();
+    const today = now.toLocaleDateString('bn-BD');
+    const day = now.getDay();
+    const currentTime = now.getHours().toString().padStart(2,'0') + ":" + now.getMinutes().toString().padStart(2,'0');
+    
+    if (schedule[day]) {
+        schedule[day].tasks.forEach(task => {
+            const lockID = `lock_${today}_${task.n}`;
+            const savedStatus = localStorage.getItem(lockID);
+            
+            if (savedStatus === "পড়তেছি") {
+                // যদি সেশনের সময় এখনো বাকি থাকে
+                if (currentTime < task.e) {
+                    isReading = true;
+                    currentSubject = task.n;
+                    updateButtonState(true);
+                } 
+                // যদি অ্যাপ বন্ধ থাকা অবস্থায় সেশনের সময় পার হয়ে যায়, তবে কমপ্লিট করে দাও
+                else {
+                    logStatus('পড়া সম্পন্ন', today, task.n);
+                }
+            }
+        });
+    }
+}
+
+// অ্যাপ লোড হওয়ার সাথে সাথে গত কয়েকদিনের হিসাব ঠিক করবে
+window.onload = function() {
+    checkMissedTasks();      // গত দিনগুলোর ইনকমপ্লিট এবং পেন্ডিং সেশন চেক
+    restoreReadingSession(); // আজকের কোনো রানিং সেশন থাকলে তা রিকভার করা
+    displayHistory();        // হিস্টোরি টেবিল আপডেট
+    updateDailyTotalTime();  // মোট সময় আপডেট
+};
+</script>
+</body>
+</html>
